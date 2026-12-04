@@ -1,6 +1,6 @@
 {
   "name": "axjab",
-  "description": "MISSING DESC",
+  "description": "Shared skills for Claude Code.",
   "owner": {
     "name": "axjab",
     "url": "https://github.com/axjab/praxis"
@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "praxis",
-      "description": "Shared skills for Claude Code."
-      "source": "./",
+      "description": "Shared skills for Claude Code.",
+      "source": "./"
     }
   ]
 }
