@@ -36,3 +36,7 @@ Launch OpenCode from the Praxis root to use the included `opencode.json`. To use
   "skills": ["/workspace/praxis/skills"]
 }
 ```
+
+## Repository administration
+
+Run `./scripts/repo-admin.py` from the checkout with Python 3. The menu shows which skills have standalone marketplace entries and can add missing entries to `.claude-plugin/marketplace.json`.
