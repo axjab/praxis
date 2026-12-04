@@ -1,0 +1,5 @@
+{
+  "name": "tldr",
+  "version": "0.1.1",
+  "description": "Summarize a document, thread, transcript, or pasted text in a Unix-style briefing."
+}

@@ -6,7 +6,7 @@ In Claude Code, add the marketplace once and choose **User** scope when installi
 
 ```text
 /plugin marketplace add axjab/praxis
-/plugin install praxis@axjab
+/plugin install tldr@axjab
 ```
 
 Install Tutor separately.
@@ -19,5 +19,5 @@ Install Tutor separately.
 
 | Skill | Example |
 | --- | --- |
-| `tldr` | `/praxis:tldr path/to/document.md` |
+| `tldr` | `/tldr:tldr path/to/document.md` |
 | `tutor` | `/tutor:tutor on` |

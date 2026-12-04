@@ -7,9 +7,9 @@
   },
   "plugins": [
     {
-      "name": "praxis",
-      "description": "Shared skills for Claude Code.",
-      "source": "./"
+      "name": "tldr",
+      "description": "Summarize a document, thread, transcript, or pasted text in a Unix-style briefing.",
+      "source": "./plugins/tldr"
     },
     {
       "name": "tutor",
