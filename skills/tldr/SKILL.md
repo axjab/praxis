@@ -40,6 +40,17 @@ URLs in inline code. Use a fenced `text` block only for multiline
 frontmatter. Use Markdown headings for the summary sections so the
 client's theme can style them. Omit emoji and ANSI escape sequences.
 
+Format the summary so a reader can follow it by skimming the emphasis:
+
+- **Bold** the phrase that carries each sentence's meaning: the decision,
+  ask, deadline, owner, number, or threshold. Use one or two bold phrases
+  per sentence or bullet, never a whole sentence.
+- *Italicize* conditions, caveats, and uncertainty, such as *only if
+  approved* or *estimate*, so they stand apart from settled facts.
+- Put file paths, commands, settings, identifiers, and exact values the
+  reader may copy in inline code.
+- Keep one idea per bullet and keep bullets to one or two lines.
+
 Include these fields in order:
 
 - `FILE` — The file path as supplied. For other inputs, use `SOURCE`
