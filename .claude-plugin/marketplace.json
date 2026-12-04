@@ -1,0 +1,15 @@
+{
+  "name": "axjab",
+  "description": "MISSING DESC",
+  "owner": {
+    "name": "axjab",
+    "url": "https://github.com/axjab/praxis"
+  },
+  "plugins": [
+    {
+      "name": "praxis",
+      "description": "Shared skills for Claude Code."
+      "source": "./",
+    }
+  ]
+}
