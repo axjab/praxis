@@ -9,6 +9,14 @@
     {
       "name": "praxis",
       "source": "./"
+    },
+    {
+      "name": "tldr",
+      "source": "./skills/tldr"
+    },
+    {
+      "name": "tutor",
+      "source": "./skills/tutor"
     }
   ]
 }

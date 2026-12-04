@@ -11,12 +11,19 @@ Add the marketplace and install Praxis. Choose **User** scope to use it across p
 /plugin install praxis@axjab
 ```
 
-If you previously installed the individual plugins, update the marketplace with `/plugin marketplace update axjab`, install Praxis, then uninstall the old `tldr@axjab` and `tutor@axjab` entries.
+To install individual skills, use either or both standalone entries.
 
-| Skill | Example |
-| --- | --- |
-| Summarize a document | `/praxis:tldr path/to/document.md` |
-| Start a codebase walkthrough | `/praxis:tutor on` |
+```text
+/plugin install tldr@axjab
+/plugin install tutor@axjab
+```
+
+If you already added the marketplace, run `/plugin marketplace update axjab` to refresh its entries. Choose between the full bundle and standalone installs to avoid loading the same skill twice.
+
+| Skill | Full bundle | Standalone |
+| --- | --- | --- |
+| Summarize a document | `/praxis:tldr path/to/document.md` | `/tldr:tldr path/to/document.md` |
+| Start a codebase walkthrough | `/praxis:tutor on` | `/tutor:tutor on` |
 
 For local development, launch `claude --plugin-dir /absolute/path/to/praxis`.
 
