@@ -7,14 +7,8 @@
   },
   "plugins": [
     {
-      "name": "tldr",
-      "description": "Summarize a document, thread, transcript, or pasted text in a Unix-style briefing.",
-      "source": "./plugins/tldr"
-    },
-    {
-      "name": "tutor",
-      "description": "Business-first codebase tutor.",
-      "source": "./plugins/tutor"
+      "name": "praxis",
+      "source": "./"
     }
   ]
 }
