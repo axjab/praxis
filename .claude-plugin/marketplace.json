@@ -10,6 +10,11 @@
       "name": "praxis",
       "description": "Shared skills for Claude Code.",
       "source": "./"
+    },
+    {
+      "name": "tutor",
+      "description": "Business-first codebase tutor.",
+      "source": "./plugins/tutor"
     }
   ]
 }
