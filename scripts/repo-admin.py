@@ -74,9 +74,32 @@ def show_status(marketplace):
     return missing
 
 
+def marketplace_description(skill):
+    lines = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8").splitlines()
+    if lines and lines[0] == "---":
+        for line in lines[1:]:
+            if line in {"---", "..."}:
+                break
+            if line.startswith("description:"):
+                value = line.partition(":")[2].strip()
+                # Reuse plain, single-line text. Prompt for more complex YAML.
+                if value and value[0] not in "\"'|>[{&*!#%@`" and " #" not in value:
+                    return value
+                break
+    while True:
+        description = input(f"Marketplace description for {skill}: ").strip()
+        if description:
+            return description
+        print("Enter a short description for the marketplace listing.")
+
+
 def add_entries(marketplace, original, skills):
     for skill in skills:
-        marketplace["plugins"].append({"name": skill, "source": f"./skills/{skill}"})
+        marketplace["plugins"].append({
+            "name": skill,
+            "source": f"./skills/{skill}",
+            "description": marketplace_description(skill),
+        })
     updated = json.dumps(marketplace, ensure_ascii=False, indent=2) + "\n"
     temporary_path = None
     try:

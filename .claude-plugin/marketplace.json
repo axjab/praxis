@@ -12,11 +12,13 @@
     },
     {
       "name": "tldr",
-      "source": "./skills/tldr"
+      "source": "./skills/tldr",
+      "description": "Summarize a document, thread, transcript, or pasted text in a Unix-style briefing."
     },
     {
       "name": "tutor",
-      "source": "./skills/tutor"
+      "source": "./skills/tutor",
+      "description": "Switch the personal, business-first codebase tutor on or off and manage its preferences and checkpoints."
     }
   ]
 }
