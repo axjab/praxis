@@ -14,7 +14,7 @@ TLDR uses Markdown headings so the client can apply its theme. Keep the relative
 
 ## Hooks: drop-in, per project
 
-Praxis ships the mechanism only, never hooks. `hooks/hooks.json` registers `hooks/dispatch.sh <Event>` for every event and is not edited to add a hook. Each project brings its own hooks as executable scripts in `$CLAUDE_PROJECT_DIR/.agent/hook.d/<Event>/NN-name.sh` (the folder the session started in; the event's `cwd` if unset). A script follows Claude Code's hook contract: the event as JSON on stdin; exit 0, 2 (block, stderr to Claude) or other (error); on exit 0, one JSON object or nothing on stdout. The dispatcher's header holds the details.
+Praxis ships the mechanism only, never hooks. `hooks/hooks.json` registers `hooks/dispatch.sh <Event>` for every event and is not edited to add a hook. Each project brings its own hooks as executable scripts in `$CLAUDE_PROJECT_DIR/.agent/hook.d/<Event>/NN-name.sh` (the folder the session started in; the event's `cwd` if unset). A script follows Claude Code's hook contract: the event as JSON on stdin; exit 0, 2 (block, stderr to Claude) or other (error); on exit 0, one JSON object or nothing on stdout. The dispatcher's header holds the details. The dispatcher requires `jq`; without it, it exits 1 naming `jq` only when the event has drop-ins to run. Track open dispatcher problems in `hooks/KNOWN-ISSUES.md`, and remove an entry when it is fixed.
 
 A folder with `.agent/` is an agent workspace root. On `SessionStart` (startup), the dispatcher hints, to the person only and without blocking, when the session started below one.
 

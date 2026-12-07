@@ -34,8 +34,9 @@ class Dispatch(unittest.TestCase):
             path.chmod(path.stat().st_mode | stat.S_IXUSR)
         return path
 
-    def run_dispatch(self, event="SessionStart", payload=None, project_dir="default", cwd=None):
-        """project_dir: "default" = self.project, None = CLAUDE_PROJECT_DIR unset, else that path."""
+    def run_dispatch(self, event="SessionStart", payload=None, project_dir="default", cwd=None, path=None):
+        """project_dir: "default" = self.project, None = CLAUDE_PROJECT_DIR unset, else that path.
+        path: replaces PATH, e.g. to hide jq."""
         payload = dict(payload or {"hook_event_name": event, "source": "startup"})
         payload["cwd"] = str(cwd or self.project)
         env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
@@ -44,6 +45,8 @@ class Dispatch(unittest.TestCase):
             env["CLAUDE_PROJECT_DIR"] = str(self.project)
         elif project_dir is not None:
             env["CLAUDE_PROJECT_DIR"] = str(project_dir)
+        if path is not None:
+            env["PATH"] = str(path)
         return subprocess.run([str(DISPATCH), event], input=json.dumps(payload),
                               capture_output=True, text=True, env=env)
 
@@ -76,6 +79,26 @@ class Dispatch(unittest.TestCase):
     def test_home_hook_d_is_never_used(self):
         self.drop_in("SessionStart", "10-home.sh", """echo '{"systemMessage":"home"}'""", project=self.home)
         self.assertEqual(self.run_dispatch().stdout, "")
+
+    # Without jq
+
+    def bin_without_jq(self):
+        """A PATH holding only bash, so `#!/usr/bin/env bash` still resolves but jq does not."""
+        folder = self.tmp / "bin"
+        folder.mkdir()
+        (folder / "bash").symlink_to(shutil.which("bash"))
+        return folder
+
+    def test_without_jq_and_no_drop_ins_is_silent(self):
+        result = self.run_dispatch(path=self.bin_without_jq())
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_without_jq_a_drop_in_is_an_error_that_names_jq(self):
+        hook = self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""")
+        result = self.run_dispatch(path=self.bin_without_jq())
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("jq is required", result.stderr)
+        self.assertIn(str(hook), result.stderr)
 
     # What the dispatcher does with them
 

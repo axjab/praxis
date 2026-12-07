@@ -39,6 +39,8 @@ Praxis brings the mechanism; each project brings its hooks. Every event runs `ho
 
 Add a hook by dropping a script in; nothing else changes. Remove it, or `chmod -x` it, to turn it off.
 
+The dispatcher needs [`jq`](https://jqlang.org). Without it, a project with drop-ins gets an error naming `jq`, and a project without them is unaffected. Open problems are listed in `hooks/KNOWN-ISSUES.md`.
+
 **The convention:** a folder with `.agent/` is an agent workspace root. Start Claude Code below one (in a folder without its own `.agent/`) and you get a one-line hint, once, at startup, after an empty line:
 
 ```text

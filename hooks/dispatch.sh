@@ -36,6 +36,15 @@ start_hint() {
 }
 
 event=${1:?usage: dispatch.sh <Event>}
+if ! command -v jq >/dev/null 2>&1; then
+  # jq reads the event and merges the outputs. Without it, stay silent unless this event has drop-ins to run.
+  for hook in "${CLAUDE_PROJECT_DIR:-$PWD}/.agent/hook.d/$event"/*; do
+    [[ -f $hook && -x $hook ]] || continue
+    echo "hook.d: jq is required to run $hook; install jq (https://jqlang.org)" >&2
+    exit 1
+  done
+  exit 0
+fi
 input=$(cat)                          # stdin can be read once; every drop-in gets the same copy
 project=${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input")}
 [ -n "$project" ] || exit 0
