@@ -18,7 +18,7 @@ To install individual skills, use either or both standalone entries.
 /plugin install tutor@axjab
 ```
 
-If you already added the marketplace, run `/plugin marketplace update axjab` to refresh its entries. Choose between the full bundle and standalone installs to avoid loading the same skill twice.
+If you already added the marketplace, run `/plugin marketplace update axjab` to refresh its entries. Choose between the full bundle and standalone installs to avoid loading the same skill twice. `/hooks` lists the hooks the bundle adds.
 
 | Skill | Full bundle | Standalone |
 | --- | --- | --- |
@@ -26,6 +26,26 @@ If you already added the marketplace, run `/plugin marketplace update axjab` to 
 | Start a codebase walkthrough | `/praxis:tutor on` | `/tutor:tutor on` |
 
 For local development, launch `claude --plugin-dir /absolute/path/to/praxis`.
+
+## Hooks
+
+Praxis brings the mechanism; each project brings its hooks. Every event runs `hooks/dispatch.sh`, which runs the executable scripts in the project's `.agent/hook.d/<Event>/`, in name order. The project is the folder the session started in (`$CLAUDE_PROJECT_DIR`), so the hooks keep working while Claude works in a subfolder, and a project without `.agent/hook.d/` runs none.
+
+```text
+<project>/.agent/hook.d/
+├─ SessionStart/10-hello.sh
+└─ PreToolUse/10-guard.sh
+```
+
+Add a hook by dropping a script in; nothing else changes. Remove it, or `chmod -x` it, to turn it off.
+
+**The convention:** a folder with `.agent/` is an agent workspace root. Start Claude Code below one (in a folder without its own `.agent/`) and you get a one-line hint, once, at startup, after an empty line:
+
+```text
+⚠️ .agent/ found 1 level up at /workspace (hooks: SessionStart). Is this intentional?
+```
+
+It never blocks, since starting lower down is often intentional. Claude doesn't get it, so it won't repeat it. `$HOME` is never treated as a workspace root.
 
 ## OpenCode v2
 
@@ -40,3 +60,9 @@ Launch OpenCode from the Praxis root to use the included `opencode.json`. To use
 ## Repository administration
 
 Run `./scripts/repo-admin.py` from the checkout with Python 3. The menu shows which skills have standalone marketplace entries and can add missing entries to `.claude-plugin/marketplace.json`.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests
+```
