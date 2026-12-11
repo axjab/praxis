@@ -11,11 +11,12 @@ Add the marketplace and install Praxis. Choose **User** scope to use it across p
 /plugin install praxis@axjab
 ```
 
-To install individual skills, use either or both standalone entries.
+To install individual skills, use any of the standalone entries.
 
 ```text
 /plugin install tldr@axjab
 /plugin install tutor@axjab
+/plugin install bash-style@axjab
 ```
 
 If you already added the marketplace, run `/plugin marketplace update axjab` to refresh its entries. Choose between the full bundle and standalone installs to avoid loading the same skill twice. `/hooks` lists the hooks the bundle adds.
@@ -24,6 +25,7 @@ If you already added the marketplace, run `/plugin marketplace update axjab` to 
 | --- | --- | --- |
 | Summarize a document | `/praxis:tldr path/to/document.md` | `/tldr:tldr path/to/document.md` |
 | Start a codebase walkthrough | `/praxis:tutor on` | `/tutor:tutor on` |
+| Apply the Bash house style | `/praxis:bash-style` | `/bash-style:bash-style` |
 
 For local development, launch `claude --plugin-dir /absolute/path/to/praxis`.
 
