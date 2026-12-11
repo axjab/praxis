@@ -19,6 +19,11 @@
       "name": "tutor",
       "source": "./skills/tutor",
       "description": "Switch the personal, business-first codebase tutor on or off and manage its preferences and checkpoints."
+    },
+    {
+      "name": "bash-style",
+      "source": "./skills/bash-style",
+      "description": "House style for Bash. Use whenever writing, editing, refactoring, or reviewing a Bash script, including entrypoints, installers, bootstrap scripts, and small utilities."
     }
   ]
 }
