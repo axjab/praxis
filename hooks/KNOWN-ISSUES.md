@@ -36,9 +36,9 @@ Drop-ins for an event run one after another and share a timeout: Claude Code's h
 
 Fix: set a generous `timeout` per event in `hooks.json` and document that it is shared, or limit each drop-in's run time.
 
-### 9. OpenCode startup messages are only in the server log
+### 9. Outside Herdr, OpenCode startup messages are only in the server log
 
-The OpenCode adapter logs `systemMessage`, including the parent workspace hint. Surface these in the client when there is a suitable notification API.
+The OpenCode adapter sends `systemMessage`, block reasons and drop-in diagnostics to a Herdr notification when OpenCode runs in a Herdr pane. Otherwise they reach only the plugin's console output, which did not appear in `opencode.log` when tested (OpenCode 2.5.1). The OpenCode TUI listens for a `tui.toast.show` event (title, message, variant, duration), but OpenCode V2 plugins can only subscribe to events, not publish them. Use it when a plugin API to publish it appears.
 
 ### 10. OpenCode has no shared transcript path
 

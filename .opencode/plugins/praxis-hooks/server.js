@@ -1,8 +1,25 @@
 import { execFile } from "node:child_process"
+import { basename } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const dispatcher = fileURLToPath(new URL("../../../hooks/dispatch.sh", import.meta.url))
 const promptContextKey = "praxis.hooks.promptContext"
+
+// OpenCode V2 gives plugins no way to show a toast, so messages meant for the user
+// (systemMessage, block reasons, drop-in diagnostics) also go to Herdr when OpenCode runs in a Herdr pane.
+// Without Herdr they reach only the server log.
+function notify(directory, name, level, message) {
+  const text = message.trim()
+  if (!text) return
+  const log = level === "info" ? console.info : console.warn
+  log(`[praxis-hooks] ${name}: ${text}`)
+  if (!process.env.HERDR_SOCKET_PATH) return
+  const title = `${basename(directory)} · ${name}${level === "info" ? "" : " ⚠️"}`
+  const args = ["notification", "show", title, "--body", text, "--position", "top-right", "--sound", "none"]
+  execFile(process.env.HERDR_BIN_PATH || "herdr", args, { timeout: 5_000 }, (error) => {
+    if (error) console.warn(`[praxis-hooks] Herdr notification failed: ${error.message}`)
+  })
+}
 
 function dispatch(directory, name, sessionID, fields, signal) {
   const event = {
@@ -26,20 +43,20 @@ function dispatch(directory, name, sessionID, fields, signal) {
       }
       if (error?.code === 2) {
         const blocked = stderr.trim() || "Hook exited with status 2"
-        console.warn(`[praxis-hooks] ${name}: ${blocked}`)
+        notify(directory, name, "warn", blocked)
         resolve({ blocked })
         return
       }
       if (error) {
-        console.warn(`[praxis-hooks] ${name}: ${stderr.trim() || error.message}`)
+        notify(directory, name, "warn", stderr.trim() || error.message)
         resolve({})
         return
       }
-      if (stderr.trim()) console.warn(`[praxis-hooks] ${name}: ${stderr.trim()}`)
+      notify(directory, name, "warn", stderr)
       try {
         const output = stdout.trim() ? JSON.parse(stdout) : {}
         if (typeof output.systemMessage === "string") {
-          console.info(`[praxis-hooks] ${name}: ${output.systemMessage}`)
+          notify(directory, name, "info", output.systemMessage)
         }
         resolve(output)
       } catch (error) {

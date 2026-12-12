@@ -5,6 +5,10 @@ import { join } from "node:path"
 import { test } from "node:test"
 import plugin from "../.opencode/plugins/praxis-hooks/server.js"
 
+// Tests may run inside a Herdr pane: never send real notifications.
+delete process.env.HERDR_SOCKET_PATH
+delete process.env.HERDR_BIN_PATH
+
 async function workspace(t, events = [], getSession = () => assert.fail("unexpected session lookup")) {
   const directory = await mkdtemp(join(tmpdir(), "praxis hooks "))
   t.after(() => rm(directory, { recursive: true, force: true }))
@@ -136,4 +140,59 @@ test("routes successful top-level and child completion only in this workspace", 
     ["Stop", "parent"],
     ["SubagentStop", "child"],
   ])
+})
+
+async function fakeHerdr(t, directory) {
+  const calls = join(directory, "herdr.jsonl")
+  const bin = join(directory, "fake-herdr")
+  await writeFile(bin, `#!/usr/bin/env bash\nprintf '%s\\0' "$@" | jq -cRs 'split("\\u0000")[:-1]' >> "${calls}"\n`, { mode: 0o755 })
+  process.env.HERDR_SOCKET_PATH = join(directory, "herdr.sock")
+  process.env.HERDR_BIN_PATH = bin
+  t.after(() => {
+    delete process.env.HERDR_SOCKET_PATH
+    delete process.env.HERDR_BIN_PATH
+  })
+  return async (count) => {
+    for (let i = 0; i < 100; i++) {
+      const lines = await readFile(calls, "utf8").then((text) => text.trim().split("\n"), () => [])
+      if (lines.length >= count) return lines.map(JSON.parse)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    assert.fail(`expected ${count} Herdr notifications`)
+  }
+}
+
+test("shows system messages, block reasons and diagnostics as Herdr notifications", async (t) => {
+  const ws = await workspace(t)
+  const notifications = await fakeHerdr(t, ws.directory)
+  await ws.dropIn(".agents/hook.d", "SessionStart", "10-greet", `echo '{"systemMessage":"\\n\\nhello\\n   there"}'`)
+  await ws.dropIn(".agents/hook.d", "UserPromptSubmit", "10-noisy", "cat >/dev/null; echo 'disk almost full' >&2")
+  await ws.dropIn(".agents/hook.d", "PreToolUse", "10-guard", "echo 'no writes here' >&2; exit 2")
+
+  await ws.sessionHooks.get("prompt")({ sessionID: "session-a", prompt: { text: "hi" } })
+  await assert.rejects(ws.toolHooks.get("execute.before")({ sessionID: "session-a", tool: "write", id: "c", input: {} }))
+
+  const name = ws.directory.split("/").pop()
+  const sorted = (await notifications(3)).sort((a, b) => a[2].localeCompare(b[2]))
+  assert.deepEqual(sorted.map((args) => [args[2], args[4]]), [
+    [`${name} · PreToolUse ⚠️`, "no writes here"],
+    [`${name} · SessionStart`, "hello\n   there"],
+    [`${name} · UserPromptSubmit ⚠️`, "disk almost full"],
+  ])
+  for (const args of sorted) {
+    assert.deepEqual([...args.slice(0, 2), args[3], ...args.slice(5)],
+      ["notification", "show", "--body", "--position", "top-right", "--sound", "none"])
+  }
+})
+
+test("sends no Herdr notification outside Herdr", async (t) => {
+  const ws = await workspace(t)
+  const bin = join(ws.directory, "fake-herdr")
+  await writeFile(bin, `#!/usr/bin/env bash\ntouch "${ws.directory}/called"\n`, { mode: 0o755 })
+  process.env.HERDR_BIN_PATH = bin
+  t.after(() => delete process.env.HERDR_BIN_PATH)
+  await ws.dropIn(".agents/hook.d", "SessionStart", "10-greet", `echo '{"systemMessage":"hello"}'`)
+  await ws.sessionHooks.get("prompt")({ sessionID: "session-a", prompt: { text: "hi" } })
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  await assert.rejects(readFile(join(ws.directory, "called")))
 })
