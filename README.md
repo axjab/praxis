@@ -35,27 +35,45 @@ For local development, launch `claude --plugin-dir /absolute/path/to/praxis`.
 
 ## Hooks
 
-Praxis brings the mechanism; each project brings its hooks. Each event registered in `hooks/hooks.json` runs `hooks/dispatch.sh`, which runs the executable scripts in the project's `.agent/hook.d/<Event>/`, in name order. The project is the folder the session started in (`$CLAUDE_PROJECT_DIR`), so the hooks keep working while Claude works in a subfolder, and a project without `.agent/hook.d/` runs none.
+Each project supplies its own executable scripts. In either client, `hooks/dispatch.sh` checks the session workspace for `.agents/hook.d/<Event>/` and `.agents/hooks.d/<Event>/`. If both exist, it runs `hook.d` first, then `hooks.d`, in name order within each. If both point to the same event directory, it runs that directory once. Move old `.agent/hook.d/` scripts to one of the supported paths.
 
 ```text
-<project>/.agent/hook.d/
+<project>/.agents/hook.d/
 ├─ SessionStart/10-hello.sh
 └─ PreToolUse/10-guard.sh
 ```
 
-Add a hook by dropping a script in; nothing else changes. Remove it, or `chmod -x` it, to turn it off.
+Make a script executable to enable it; remove it or use `chmod -x` to turn it off. Scripts get event JSON on stdin and can print one JSON object on exit 0. Exit 2 stops the remaining scripts for that event. Enable the dispatcher only in workspaces whose scripts you trust: they run with the client's OS privileges.
 
-The dispatcher needs [`jq`](https://jqlang.org). Without it, a project with drop-ins gets an error naming `jq`, and a project without them is unaffected. Open problems are listed in `hooks/KNOWN-ISSUES.md`.
+The dispatcher needs Bash and [`jq`](https://jqlang.org) on the machine running the hooks. If an event has executable drop-ins and `jq` is missing, it reports an error. See [`hooks/KNOWN-ISSUES.md`](hooks/KNOWN-ISSUES.md) for open issues.
 
-**The convention:** a folder with `.agent/` is an agent workspace root. Start Claude Code below one (in a folder without its own `.agent/`) and you get a one-line hint, once, at startup, after an empty line:
+### Claude Code
 
-```text
-⚠️ .agent/ found 1 level up at /workspace (hooks: SessionStart). Is this intentional?
+The full bundle registers `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`, `PreCompact`, `Notification`, and `SessionEnd` via `hooks/hooks.json`. The dispatcher looks in `$CLAUDE_PROJECT_DIR`, falling back to the event's `cwd`. On startup below a folder marked by `.agents/`, it shows a hint without loading the parent folder's scripts. `$HOME` is skipped when looking for a parent workspace.
+
+### OpenCode V2
+
+The adapter is discovered when OpenCode runs from the Praxis checkout. To enable hooks in another workspace, add the adapter directory to that workspace's `opencode.json` (substitute the absolute path to your Praxis checkout):
+
+```json
+{
+  "plugins": ["/workspace/praxis/.opencode/plugins/praxis-hooks"]
+}
 ```
 
-It never blocks, since starting lower down is often intentional. Claude doesn't get it, so it won't repeat it. `$HOME` is never treated as a workspace root.
+| Drop-in event | When OpenCode runs it |
+| --- | --- |
+| `SessionStart` | Before the first user prompt the plugin sees in a session, including a resumed session after plugin reload. |
+| `UserPromptSubmit` | Before admitting a user prompt. |
+| `PreToolUse` / `PostToolUse` | Before a tool call / after a successful tool call, through OpenCode's tool hooks. |
+| `PreCompact` | Before the compaction model request. |
+| `Stop` / `SubagentStop` | After successful execution in a top-level / child session. These observe completion asynchronously. |
 
-## OpenCode v2
+The adapter uses the session's OpenCode location as the workspace and supplies it as both `cwd` and `CLAUDE_PROJECT_DIR`. It sets `client: "opencode"`, `hook_event_name`, and `session_id`, plus `source: "startup"` for `SessionStart`, `prompt` for `UserPromptSubmit`, and native OpenCode tool names and inputs for tool hooks. There is no Claude transcript path; hooks that read Claude transcripts need an OpenCode-aware reader.
+
+OpenCode applies `additionalContext` from startup and prompt hooks to model requests, and from compaction hooks to the compaction request. `systemMessage` and script diagnostics go to the server log. Exit 2 and JSON block/deny results can abort prompt admission, a tool call before execution, or compaction. For a blocked prompt, OpenCode reports a generic error to the client and logs the hook's reason. Completion hooks can't undo an action; Claude-specific approval prompts, input rewrites, `Notification`, and `SessionEnd` aren't mapped.
+
+## OpenCode V2 skills
 
 Launch OpenCode from the Praxis root to use the included `opencode.json`. To use the skills from other working directories, add the absolute checkout path to the skills array in your user configuration. For a checkout at `/workspace/praxis`, the entry looks like this:
 
@@ -68,6 +86,8 @@ Launch OpenCode from the Praxis root to use the included `opencode.json`. To use
 ## Tests
 
 Run `python3 -m unittest discover -s tests` from the checkout. Skills with model-run test cases keep them in `skills/<name>/evals/`, in the layout `claude plugin eval` reads; run them from the skill directory with `claude plugin eval . --scaffold`.
+
+Run `node --test tests/opencode-hooks.test.mjs` with Node.js 22 or later to test the OpenCode adapter with real drop-in scripts and no model credentials.
 
 ## Repository administration
 

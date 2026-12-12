@@ -25,8 +25,8 @@ class Dispatch(unittest.TestCase):
         self.home = self.tmp / "home"
         self.home.mkdir()
 
-    def drop_in(self, event, name, body, executable=True, project=None):
-        folder = (project or self.project) / ".agent" / "hook.d" / event
+    def drop_in(self, event, name, body, executable=True, project=None, folder_name=".agents/hook.d"):
+        folder = (project or self.project) / folder_name / event
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / name
         path.write_text("#!/usr/bin/env bash\n" + body + "\n")
@@ -59,6 +59,16 @@ class Dispatch(unittest.TestCase):
     def test_project_drop_in_runs(self):
         self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""")
         self.assertEqual(json.loads(self.run_dispatch().stdout), {"systemMessage": "a"})
+
+    def test_both_hook_directories_run_in_documented_order(self):
+        self.drop_in("SessionStart", "20-b.sh", """echo '{"systemMessage":"b"}'""")
+        self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""")
+        self.drop_in("SessionStart", "01-c.sh", """echo '{"systemMessage":"c"}'""",
+                     folder_name=".agents/hooks.d")
+        self.drop_in("SessionStart", "01-old.sh", "exit 2", folder_name=".agent/hook.d")
+        result = self.run_dispatch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"systemMessage": "a\nb\nc"})
 
     def test_project_dir_wins_when_claude_works_in_a_subfolder(self):
         self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""")
@@ -94,7 +104,8 @@ class Dispatch(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
     def test_without_jq_a_drop_in_is_an_error_that_names_jq(self):
-        hook = self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""")
+        hook = self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""",
+                            folder_name=".agents/hooks.d")
         result = self.run_dispatch(path=self.bin_without_jq())
         self.assertEqual((result.returncode, result.stdout), (1, ""))
         self.assertIn("jq is required", result.stderr)
@@ -114,11 +125,26 @@ class Dispatch(unittest.TestCase):
     def test_exit_2_blocks_with_stderr_and_stops_later_drop_ins(self):
         self.drop_in("PreToolUse", "10-guard.sh", "echo 'no pushing' >&2; exit 2")
         marker = self.tmp / "ran"
-        self.drop_in("PreToolUse", "20-later.sh", f"touch {marker}")
+        self.drop_in("PreToolUse", "20-later.sh", f"touch {marker}", folder_name=".agents/hooks.d")
         result = self.run_dispatch("PreToolUse", {"tool_name": "Bash", "tool_input": {"command": "git push"}})
         self.assertEqual(result.returncode, 2)
         self.assertIn("no pushing", result.stderr)
         self.assertFalse(marker.exists())
+
+    def test_json_denial_and_stop_survive_later_allow_with_their_own_reasons(self):
+        self.drop_in("PreToolUse", "10-deny.sh", """echo '{
+          "continue":false,"stopReason":"stop","decision":"block","reason":"block",
+          "hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"deny"}
+        }'""")
+        self.drop_in("PreToolUse", "20-allow.sh", """echo '{
+          "continue":true,"stopReason":"other","decision":"approve","reason":"other",
+          "hookSpecificOutput":{"permissionDecision":"allow","permissionDecisionReason":"allow"}
+        }'""", folder_name=".agents/hooks.d")
+        output = json.loads(self.run_dispatch("PreToolUse").stdout)
+        self.assertEqual(output, {
+            "continue": False, "stopReason": "stop", "decision": "block", "reason": "block",
+            "hookSpecificOutput": {"permissionDecision": "deny", "permissionDecisionReason": "deny"},
+        })
 
     def test_other_failures_are_reported_and_do_not_block(self):
         self.drop_in("SessionStart", "10-broken.sh", "echo boom >&2; exit 1")
@@ -136,7 +162,7 @@ class Dispatch(unittest.TestCase):
         self.drop_in("SessionStart", "10-text.sh", "echo plain text")
         result = self.run_dispatch()
         self.assertEqual((result.returncode, result.stdout), (0, ""))
-        self.assertIn("not a JSON object", result.stderr)
+        self.assertIn("did not print one JSON object", result.stderr)
 
     def test_every_drop_in_gets_the_same_input(self):
         for name in ("10-a.sh", "20-b.sh"):
@@ -146,13 +172,14 @@ class Dispatch(unittest.TestCase):
     def test_symlinked_hook_d_is_followed(self):
         real = self.tmp / "versioned-hooks"
         self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""", project=real)
-        (self.project / ".agent").mkdir()
-        (self.project / ".agent" / "hook.d").symlink_to(real / ".agent" / "hook.d")
+        (self.project / ".agents").mkdir()
+        (self.project / ".agents" / "hook.d").symlink_to(real / ".agents" / "hook.d")
+        (self.project / ".agents" / "hooks.d").symlink_to(real / ".agents" / "hook.d")
         self.assertEqual(json.loads(self.run_dispatch().stdout), {"systemMessage": "a"})
 
 
 class StartHint(unittest.TestCase):
-    """On SessionStart (startup), a session started below an .agent/ workspace root gets a hint, for the person only."""
+    """On SessionStart (startup), a session started below an .agents/ workspace root gets a hint."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -163,12 +190,13 @@ class StartHint(unittest.TestCase):
         self.home = self.tmp / "home"
         self.home.mkdir()
 
-    def hook(self, base, event, name="10-x.sh", body="exit 0"):
-        folder = base / ".agent" / "hook.d" / event
+    def hook(self, base, event, name="10-x.sh", body="exit 0", folder_name="hook.d"):
+        folder = base / ".agents" / folder_name / event
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / name
         path.write_text("#!/usr/bin/env bash\n" + body + "\n")
         path.chmod(path.stat().st_mode | stat.S_IXUSR)
+        return path
 
     def run_start(self, start=None, source="startup", event="SessionStart"):
         start = start or self.start
@@ -176,32 +204,40 @@ class StartHint(unittest.TestCase):
         env.update(HOME=str(self.home), CLAUDE_PROJECT_DIR=str(start))
         payload = {"hook_event_name": event, "source": source, "cwd": str(start)}
         result = subprocess.run([str(DISPATCH), event], input=json.dumps(payload),
-                                capture_output=True, text=True, env=env)
+                                capture_output=True, text=True, env=env, cwd=self.tmp, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout) if result.stdout else {}
 
     def test_two_levels_down_names_the_root_the_levels_and_the_hooked_events(self):
-        self.hook(self.root, "SessionStart")
-        self.hook(self.root, "PreToolUse")
+        hook = self.hook(self.root, "SessionStart")
+        moved = self.tmp / "hook"
+        hook.rename(moved)
+        hook.symlink_to(moved)
+        self.hook(self.root, "PreToolUse", folder_name="hooks.d")
         out = self.run_start()
         self.assertEqual(out, {"systemMessage":
-            f"\n⚠️ .agent/ found 2 levels up at {self.root} (hooks: PreToolUse, SessionStart). Is this intentional?"})
+            f"\n⚠️ .agents/ found 2 levels up at {self.root} (hooks: PreToolUse, SessionStart). Is this intentional?"})
 
     def test_one_level_down_says_level(self):
-        (self.root / ".agent").mkdir()
+        (self.root / ".agents").mkdir()
         self.assertIn("found 1 level up at", self.run_start(self.root / "repo")["systemMessage"])
 
+    def test_relative_start_path_is_resolved(self):
+        (self.root / ".agents").mkdir()
+        output = self.run_start(self.start.relative_to(self.tmp))
+        self.assertIn(f"found 2 levels up at {self.root}", output["systemMessage"])
+
     def test_root_without_drop_ins_says_no_hooks(self):
-        (self.root / ".agent").mkdir()
+        (self.root / ".agents").mkdir()
         self.assertIn("(no hooks)", self.run_start()["systemMessage"])
 
     def test_the_hint_is_for_the_person_only(self):
-        (self.root / ".agent").mkdir()
+        (self.root / ".agents").mkdir()
         self.assertNotIn("hookSpecificOutput", self.run_start())
 
     def test_a_nested_workspace_is_its_own_root(self):
-        (self.root / ".agent").mkdir()
-        (self.start / ".agent").mkdir()
+        (self.root / ".agents").mkdir()
+        (self.start / ".agents").mkdir()
         self.assertEqual(self.run_start(), {})
 
     def test_starting_at_the_root_runs_its_drop_ins_and_gives_no_hint(self):
@@ -212,23 +248,23 @@ class StartHint(unittest.TestCase):
         self.assertEqual(self.run_start(), {})
 
     def test_home_is_never_a_workspace_root(self):
-        (self.home / ".agent").mkdir()
+        (self.home / ".agents").mkdir()
         start = self.home / "projects" / "x"
         start.mkdir(parents=True)
         self.assertEqual(self.run_start(start), {})
 
     def test_only_on_startup(self):
-        (self.root / ".agent").mkdir()
+        (self.root / ".agents").mkdir()
         for source in ("resume", "clear", "compact"):
             self.assertEqual(self.run_start(source=source), {}, source)
 
     def test_only_on_session_start(self):
-        (self.root / ".agent").mkdir()
+        (self.root / ".agents").mkdir()
         self.assertEqual(self.run_start(event="UserPromptSubmit"), {})
 
     def test_hint_joins_a_drop_in_message_of_a_nested_workspace_above(self):
-        # The start folder's own drop-ins run, and the hint is not given (it has .agent/): both rules at once.
-        (self.root / ".agent").mkdir()
+        # The start folder's own drop-ins run and suppress the hint.
+        (self.root / ".agents").mkdir()
         self.hook(self.start, "SessionStart", body="""echo '{"systemMessage":"own"}'""")
         self.assertEqual(self.run_start(), {"systemMessage": "own"})
 
@@ -242,7 +278,8 @@ class Manifest(unittest.TestCase):
 
     def test_praxis_ships_no_hooks(self):
         self.assertFalse((ROOT / "hooks" / "hook.d").exists())
-        self.assertFalse((ROOT / ".agent").exists())
+        for folder_name in ("hook.d", "hooks.d"):
+            self.assertFalse((ROOT / ".agents" / folder_name).exists())
 
 
 if __name__ == "__main__":

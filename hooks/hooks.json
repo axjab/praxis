@@ -1,5 +1,5 @@
 {
-  "description": "Drop-in hooks per project: every event runs hooks/dispatch.sh, which runs the scripts in $CLAUDE_PROJECT_DIR/.agent/hook.d/<Event>/.",
+  "description": "Dispatch registered events to executable project scripts in .agents/hook.d/<Event>/ and .agents/hooks.d/<Event>/.",
   "hooks": {
     "SessionStart": [
       {

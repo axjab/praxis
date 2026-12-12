@@ -32,7 +32,7 @@ ENV_PATTERNS = [
 ]
 SECRET_KEY = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD)", re.I)
 SCRIPT_DIRS = ("bin", "scripts", "_tools", "tools")
-HOOK_DIRS = (".agents/hook.d", ".agent/hook.d", ".claude/hooks", "hooks")
+HOOK_DIRS = (".agents/hook.d", ".agents/hooks.d", ".agent/hook.d", ".claude/hooks", "hooks")
 
 
 def ignore_rules(repo):
