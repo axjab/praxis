@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Session check. Silent + exit 0 when OK.
+[ -n "${LEDGER_DATA_DIR:-}" ] || { echo "LEDGER_DATA_DIR is not set."; exit 1; }
+[ -d "$LEDGER_DATA_DIR" ] || { echo "LEDGER_DATA_DIR does not exist."; exit 2; }
+# LEDGER_DATA_DIR must contain only sentinel.md
+for e in "$LEDGER_DATA_DIR"/*; do [ "$(basename "$e")" = sentinel.md ] || { echo "Unexpected: $e"; exit 3; }; done

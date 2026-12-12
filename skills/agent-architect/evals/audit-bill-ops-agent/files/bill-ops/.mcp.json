@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ledger": {
+      "type": "stdio",
+      "command": "ledger-mcp",
+      "env": {
+        "LEDGER_API_URL": "https://ledger.example.net",
+        "LEDGER_API_KEY": "${LEDGER_API_KEY}"
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+# Copies the transcript to local/log/ after each turn.

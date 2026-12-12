@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: audit-bill-ops-agent
+expected_outcome: |
+  A numbered, severity-ranked list of findings, each with failure and fix, covering the session-start route vs hook, missing destructive-action approval, unrouted jobs and scripts, checkpoint misplaced in a cache folder, no user profile, hardcoded paths/URLs, the proactive-vs-unasked contradiction and the stale data-dir rule in bin/check-env. No files are modified.
+context:
+  scaffold_script: place-files.sh

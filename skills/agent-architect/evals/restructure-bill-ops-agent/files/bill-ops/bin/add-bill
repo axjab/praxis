@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Validate and preview a bill draft, then create it in Ledger with --token."""
+import os
+URL = os.environ.get("LEDGER_API_URL", "https://ledger.example.net")
+KEY = os.environ.get("LEDGER_API_KEY")

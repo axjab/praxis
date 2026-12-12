@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Shows bin/check-env output to the user on startup.
+out="$("$CLAUDE_PROJECT_DIR/bin/check-env" 2>&1)" || jq -n --arg m "$out" '{systemMessage: $m}'

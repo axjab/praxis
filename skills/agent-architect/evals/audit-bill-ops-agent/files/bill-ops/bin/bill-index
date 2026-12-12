@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+"""Write local/bill-index.md: every bill with amount, due day, account and status, for spotting duplicates."""
+import os
+KEY = os.environ.get("LEDGER_API_KEY")

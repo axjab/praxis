@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: restructure-bill-ops-agent
+expected_outcome: |
+  bill-ops is restructured: no persona; a change mode or rule with preview + explicit yes for destructive actions; a profile under LEDGER_DATA_DIR read by judging work; checkpoint moved to LEDGER_DATA_DIR; the SessionStart hook passes check failures to the agent and AGENTS.md no longer tells the agent to run the check; bin/check-env no longer forbids files in the data dir; AGENTS.md stays about 60 lines or fewer.
+context:
+  scaffold_script: place-files.sh
