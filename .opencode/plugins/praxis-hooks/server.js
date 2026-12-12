@@ -1,8 +1,28 @@
 import { execFile } from "node:child_process"
+import { basename } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const dispatcher = fileURLToPath(new URL("../../../hooks/dispatch.sh", import.meta.url))
 const promptContextKey = "praxis.hooks.promptContext"
+const promptMessageKey = "praxis.hooks.promptMessage"
+
+// Events whose systemMessage the agent relays in its reply: OpenCode V2 plugins can't show text in the chat themselves.
+const relayedEvents = new Set(["SessionStart", "UserPromptSubmit"])
+
+// Warnings (block reasons, drop-in diagnostics) and messages that can't reach the chat go to the server log
+// and, when OpenCode runs in a Herdr pane, to a Herdr notification.
+function notify(directory, name, level, message) {
+  const text = message.trim()
+  if (!text) return
+  const log = level === "info" ? console.info : console.warn
+  log(`[praxis-hooks] ${name}: ${text}`)
+  if (!process.env.HERDR_SOCKET_PATH) return
+  const title = `${basename(directory)} · ${name}${level === "info" ? "" : " ⚠️"}`
+  const args = ["notification", "show", title, "--body", text, "--position", "top-right", "--sound", "none"]
+  execFile(process.env.HERDR_BIN_PATH || "herdr", args, { timeout: 5_000 }, (error) => {
+    if (error) console.warn(`[praxis-hooks] Herdr notification failed: ${error.message}`)
+  })
+}
 
 function dispatch(directory, name, sessionID, fields, signal) {
   const event = {
@@ -26,20 +46,21 @@ function dispatch(directory, name, sessionID, fields, signal) {
       }
       if (error?.code === 2) {
         const blocked = stderr.trim() || "Hook exited with status 2"
-        console.warn(`[praxis-hooks] ${name}: ${blocked}`)
+        notify(directory, name, "warn", blocked)
         resolve({ blocked })
         return
       }
       if (error) {
-        console.warn(`[praxis-hooks] ${name}: ${stderr.trim() || error.message}`)
+        notify(directory, name, "warn", stderr.trim() || error.message)
         resolve({})
         return
       }
-      if (stderr.trim()) console.warn(`[praxis-hooks] ${name}: ${stderr.trim()}`)
+      notify(directory, name, "warn", stderr)
       try {
         const output = stdout.trim() ? JSON.parse(stdout) : {}
         if (typeof output.systemMessage === "string") {
-          console.info(`[praxis-hooks] ${name}: ${output.systemMessage}`)
+          if (relayedEvents.has(name)) console.info(`[praxis-hooks] ${name}: ${output.systemMessage}`)
+          else notify(directory, name, "info", output.systemMessage)
         }
         resolve(output)
       } catch (error) {
@@ -60,6 +81,15 @@ function rejectBlock(name, output) {
     ?? (output.decision === "block" ? output.reason || "Hook blocked the operation" : undefined)
     ?? (hook?.permissionDecision === "deny" ? hook.permissionDecisionReason || "Hook denied the tool" : undefined)
   if (reason) throw new Error(`[praxis-hooks] ${name}: ${reason}`)
+}
+
+function relayInstruction(messages) {
+  const text = messages.filter((message) => typeof message === "string" && message.trim())
+    .map((message) => message.trim()).join("\n\n")
+  if (!text) return undefined
+  return "Hook message for the user, who cannot see it otherwise. Start your reply to the current prompt"
+    + " with it, word for word, then answer. Show it once: if you already showed it in this reply, don't repeat it."
+    + `\n\n${text}`
 }
 
 function addContext(event, text) {
@@ -96,16 +126,19 @@ export default {
       dispatch(ctx.location.directory, name, sessionID, fields, controller.signal)
 
     await ctx.session.hook("prompt", async (event) => {
-      if (!starts.has(event.sessionID)) {
+      const first = !starts.has(event.sessionID)
+      if (first) {
         starts.set(event.sessionID, run("SessionStart", event.sessionID, { source: "startup" }))
       }
-      await starts.get(event.sessionID)
+      const start = await starts.get(event.sessionID)
       const output = await run("UserPromptSubmit", event.sessionID, { prompt: event.prompt.text })
       rejectBlock("UserPromptSubmit", output)
       const context = output.hookSpecificOutput?.additionalContext
       if (typeof context === "string") {
         event.metadata = { ...event.metadata, [promptContextKey]: context }
       }
+      const relay = relayInstruction([first ? start?.systemMessage : undefined, output.systemMessage])
+      if (relay) event.metadata = { ...event.metadata, [promptMessageKey]: relay }
     })
 
     await ctx.session.hook("context", async (event) => {
@@ -113,6 +146,7 @@ export default {
       const prompt = event.messages.findLast((message) => message.role === "user")
       addContext(event, start?.hookSpecificOutput?.additionalContext)
       addContext(event, prompt?.metadata?.[promptContextKey])
+      addContext(event, prompt?.metadata?.[promptMessageKey])
     })
 
     await ctx.tool.hook("execute.before", async (event) => {
