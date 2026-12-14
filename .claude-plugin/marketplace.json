@@ -28,6 +28,8 @@
     {
       "name": "agent-architect",
       "source": "./skills/agent-architect",
+      "version": "0.2.1",
+      "skills": ["."],
       "description": "Design, build, and restructure persistent role agents such as task-ops or career-ops. Use it to define what an agent should achieve, model how inputs become outputs across sessions, and implement the design in its repository through data contracts, profiles, workflows, routes, scripts, hooks, and integrations. Use Agent Doctor for independent audits, conformance checks, and output evaluation."
     }
   ]

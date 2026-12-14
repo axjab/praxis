@@ -29,7 +29,7 @@ If you already added the marketplace, run `/plugin marketplace update axjab` to 
 | Apply the Bash house style | `/praxis:bash-style` | `/bash-style:bash-style` |
 | Design, build or restructure a role agent system | `/praxis:agent-architect path/to/repo` | `/agent-architect:agent-architect path/to/repo` |
 
-Agent Architect also loads on its own when you ask to critique or restructure an agent repository's `AGENTS.md`, routes, data layout or profile.
+Claude can also invoke Agent Architect when you ask it to design, build, or restructure a persistent role agent.
 
 For local development, launch `claude --plugin-dir /absolute/path/to/praxis`.
 
