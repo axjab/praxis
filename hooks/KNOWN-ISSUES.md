@@ -43,3 +43,9 @@ OpenCode V2 plugins can't add display-only text to the chat or publish the TUI's
 ### 10. OpenCode has no shared transcript path
 
 OpenCode session IDs work with the OpenCode API, but there is no Claude transcript file for them. Add a client-aware export to any hook that needs session history.
+
+### 11. Codex skips `Notification` and has events the bundle doesn't register (`hooks.json`)
+
+Codex loads `hooks/hooks.json` through its Claude plugin compatibility (checked with Codex 0.177.4). It drops the `Notification` entry without a warning, so `Notification` drop-ins never run in Codex. Codex also has `Interrupt`, `PreModelRequest` and `PostModelRequest`, which Claude Code doesn't have. Registering them in the shared file could break loading in Claude Code.
+
+Fix: if a project needs those events, give Codex its own hooks file through `extensions.com.openai.hooks` in a root `plugin.json`, which replaces discovery of `hooks/hooks.json` for Codex only.

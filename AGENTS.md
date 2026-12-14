@@ -16,7 +16,7 @@ Agent Architect keeps its scan script, references and templates beside its `SKIL
 
 ## Hooks: drop-in, per project
 
-Praxis ships a shared `hooks/dispatch.sh <Event>` and each project supplies executable scripts under `.agents/hook.d/<Event>/` or `.agents/hooks.d/<Event>/`. Claude Code registers events in `hooks/hooks.json`; OpenCode V2 maps events through `.opencode/plugins/praxis-hooks/server.js`. Add a project script without editing either registration. A script receives event JSON on stdin and prints one JSON object or nothing on exit 0. Exit 2 stops dispatch and requests a block; see the README for the OpenCode mapping. The dispatcher requires `jq` when there are drop-ins to run. Track open issues in `hooks/KNOWN-ISSUES.md`.
+Praxis ships a shared `hooks/dispatch.sh <Event>` and each project supplies executable scripts under `.agents/hook.d/<Event>/` or `.agents/hooks.d/<Event>/`. Claude Code registers events in `hooks/hooks.json`, and Codex loads the same file through its Claude plugin compatibility; OpenCode V2 maps events through `.opencode/plugins/praxis-hooks/server.js`. Register only events both Claude Code and Codex accept, since a Codex-only event key could break loading in Claude Code. Add a project script without editing any registration. A script receives event JSON on stdin and prints one JSON object or nothing on exit 0. Exit 2 stops dispatch and requests a block; see the README for the OpenCode mapping. The dispatcher requires `jq` when there are drop-ins to run. Track open issues in `hooks/KNOWN-ISSUES.md`.
 
 A folder with `.agents/` marks an agent workspace root. On `SessionStart` (startup), the dispatcher emits a non-blocking hint when the session starts below one.
 

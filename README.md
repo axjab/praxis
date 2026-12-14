@@ -35,7 +35,7 @@ For local development, launch `claude --plugin-dir /absolute/path/to/praxis`.
 
 ## Hooks
 
-Each project supplies its own executable scripts. In either client, `hooks/dispatch.sh` checks the session workspace for `.agents/hook.d/<Event>/` and `.agents/hooks.d/<Event>/`. If both exist, it runs `hook.d` first, then `hooks.d`, in name order within each. If both point to the same event directory, it runs that directory once. Move old `.agent/hook.d/` scripts to one of the supported paths.
+Each project supplies its own executable scripts. In Claude Code, Codex and OpenCode, `hooks/dispatch.sh` checks the session workspace for `.agents/hook.d/<Event>/` and `.agents/hooks.d/<Event>/`. If both exist, it runs `hook.d` first, then `hooks.d`, in name order within each. If both point to the same event directory, it runs that directory once. Move old `.agent/hook.d/` scripts to one of the supported paths.
 
 ```text
 <project>/.agents/hook.d/
@@ -50,6 +50,25 @@ The dispatcher needs Bash and [`jq`](https://jqlang.org) on the machine running 
 ### Claude Code
 
 The full bundle registers `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, `SubagentStop`, `PreCompact`, `Notification`, and `SessionEnd` via `hooks/hooks.json`. The dispatcher looks in `$CLAUDE_PROJECT_DIR`, falling back to the event's `cwd`. On startup below a folder marked by `.agents/`, it shows a hint without loading the parent folder's scripts. `$HOME` is skipped when looking for a parent workspace.
+
+### Codex
+
+Codex reads the Claude marketplace and loads the bundle's `hooks/hooks.json` through its Claude plugin compatibility. No separate manifest is needed.
+
+```text
+codex plugin marketplace add axjab/praxis
+codex plugin add praxis@axjab
+```
+
+Codex skips plugin hooks until you trust them: open `/hooks` in the CLI (or **Settings > Hooks** in the desktop app), review the dispatcher entries and trust them. Trust covers the hook definition and the plugin's bundled scripts, so a Praxis update asks for a new review. It does not cover a workspace's drop-ins, which change without a new review.
+
+Codex runs every registered event except `Notification`, which it has no event for and skips without a warning. Codex doesn't set `CLAUDE_PROJECT_DIR`, so the dispatcher uses the event's `cwd`: the folder Codex was started in. Start Codex at the workspace root, or the startup hint names the `.agents/` folder above you. Codex sets `PLUGIN_ROOT` alongside `CLAUDE_PLUGIN_ROOT`, and its events carry the Claude fields plus Codex ones such as `turn_id`.
+
+Codex is stricter than Claude Code about some output, and the dispatcher passes merged output through unchanged:
+
+- `PreToolUse` accepts only `systemMessage` and `hookSpecificOutput` (`permissionDecision: "deny"`, or `"allow"` with `updatedInput`). `continue`, `stopReason` or `suppressOutput` mark the hook as failed and the tool call goes ahead. `permissionDecision: "ask"` isn't supported yet.
+- `SessionEnd` hooks time out after 1 second by default, so keep those drop-ins quick.
+- Plain stdout from `SessionStart` and `UserPromptSubmit` becomes context in Codex as in Claude Code, but the dispatcher drops it (see known issue 5).
 
 ### OpenCode V2
 

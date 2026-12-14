@@ -1,5 +1,5 @@
 {
-  "description": "Dispatch registered events to executable project scripts in .agents/hook.d/<Event>/ and .agents/hooks.d/<Event>/.",
+  "description": "Claude Code and Codex: dispatch registered events to executable project scripts in .agents/hook.d/<Event>/ and .agents/hooks.d/<Event>/.",
   "hooks": {
     "SessionStart": [
       {
