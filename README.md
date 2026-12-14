@@ -27,7 +27,7 @@ If you already added the marketplace, run `/plugin marketplace update axjab` to 
 | Summarize a document | `/praxis:tldr path/to/document.md` | `/tldr:tldr path/to/document.md` |
 | Start a codebase walkthrough | `/praxis:tutor on` | `/tutor:tutor on` |
 | Apply the Bash house style | `/praxis:bash-style` | `/bash-style:bash-style` |
-| Audit, fix or start a role agent repo (task-ops style) | `/praxis:agent-architect path/to/repo` | `/agent-architect:agent-architect path/to/repo` |
+| Design, build or restructure a role agent system | `/praxis:agent-architect path/to/repo` | `/agent-architect:agent-architect path/to/repo` |
 
 Agent Architect also loads on its own when you ask to critique or restructure an agent repository's `AGENTS.md`, routes, data layout or profile.
 

@@ -1,6 +1,6 @@
-# Role-agent audit checklist
+# Role-agent implementation checklist
 
-Each check: what to look for, how it fails in practice, the usual fix. `scan.py` covers the ones marked (scan); the rest need reading and judgement. Rank findings by how much they hurt the user's day-to-day work, not by the order here.
+Use the relevant checks when designing or changing a workflow. `scan.py` can supply mechanical observations about the repository. Agent Doctor owns comprehensive independent audits and quality measurement.
 
 ## Contents
 1. Scope and identity
@@ -9,7 +9,7 @@ Each check: what to look for, how it fails in practice, the usual fix. `scan.py`
 4. Data placement and configuration
 5. Profile and memory
 6. Hooks and lifecycle
-7. Learning loop
+7. Feedback and correction
 8. Wording: contradictions, dead weight, context cost
 9. Consistency outside the entry file
 
@@ -21,7 +21,7 @@ Each check: what to look for, how it fails in practice, the usual fix. `scan.py`
 
 ## 2. Routes and tools
 
-- **Unrouted recurring jobs** (judgement needed). List what the user actually asks for (the backlog, session log prompts and checkpoint show it) and check each has a route. Typical gaps: the role's core judgement question ("what next?", "which one?"), finding or showing items, changing or removing items, reviewing duplicates, adding a dev task, recording a user fact. *Fix:* one route per job. A job with real steps gets a mode folder with `CONTEXT.md` (inputs, process, outputs, check). A one-step job stays a single route row.
+- **Unrouted recurring jobs** (judgement needed). Use the owner's examples, backlog, and any Agent Doctor findings to identify recurring jobs. *Fix:* define the route, any required stage contracts, and the result the user should get. A job with real steps gets a mode folder with `CONTEXT.md` (inputs, process, outputs, check). A one-step job stays a single route row.
 - **Unrouted scripts** (scan). A script no route or mode names is a script the agent may never use. *Fix:* route it, fold it into a mode's process, or delete it.
 - **Tool choice unstated.** MCP server vs. scripts vs. raw HTTP: if the entry file doesn't say which reaches the system of record, the agent picks differently each time. *Fix:* one line in "Where things live".
 - **Mode contracts incomplete** (scan). Missing Inputs/Process/Outputs/Check. *Fix:* icm-architect's stage contract.
@@ -34,7 +34,8 @@ Each check: what to look for, how it fails in practice, the usual fix. `scan.py`
 
 ## 4. Data placement and configuration
 
-- **No single map of where things live.** Data rules are scattered over a Data section, a two-kinds-of-tasks section and routes. *Fix:* one "Where things live" table. That's also the place to consolidate scattered "X lives in Y" bullets.
+- **Records lack clear meaning or ownership.** A file layout alone leaves state transitions, provenance, and authority ambiguous. *Fix:* specify entities, stable identifiers, authoritative stores, and derived artifacts in the system spec. Add executable validation where invalid input could cross into downstream state or a consequential output.
+- **No single map of where things live.** Keep one "Where things live" table and use the system spec for semantics and interfaces.
 - **Persistent state in a cache folder.** A checkpoint or log in `local/` described as "cache" gets wiped one day. *Rule of thumb:* can a script rebuild it? Yes → `local/` (gitignored, disposable). No → `${ROLE}_DATA_DIR` (private, persistent). Session logs derived from Claude Code transcripts are not rebuildable for long: transcripts are cleaned up (30 days by default), so the log is the only copy.
 - **Stale rules inside scripts** (scan). A startup check that enforces an old schema ("data dir must contain only sentinel.md") silently blocks the new placement. *Fix:* remove or update the rule in the script, and grep the backlog and README for mentions.
 - **Hardcoded values** (scan). Absolute paths (`/home/...`, `/workspace/...`), service URLs and hostnames in tracked files. They break on another machine and leak private details once the repo is public. *Fix:* environment variables (`.mcp.json` takes `${VAR}`), relative paths, links for external projects.
@@ -43,7 +44,7 @@ Each check: what to look for, how it fails in practice, the usual fix. `scan.py`
 
 ## 5. Profile and memory
 
-- **No home for facts about the user.** Goals, preferences, constraints and people end up in chat, in memory, or nowhere. Then every judgement (priority, ranking, fit) is a guess. *Fix:* `${ROLE}_DATA_DIR/profile.md`; every judging mode lists it under Inputs; a route records new facts ("add it, and say what you added").
+- **No home for facts about the user.** Give goals, preferences and constraints a private home, such as `${ROLE}_DATA_DIR/profile.md`. Keep evidence with its sources and define which profile and evidence inputs each decision needs. Establish how user corrections update those inputs.
 - **Memory rule unclear.** Decide with the owner: hard (nothing in Claude Code memory; enforce with `autoMemoryEnabled: false` in a *tracked* `.claude/settings.json`) or soft (memory allowed if a copy exists in the data dir or `local/`). State it in one sentence near the top. Either way, the test is the same: a fresh session must recover everything from files.
 - **Settings conflicts** (scan). The same MCP server in both enabled and disabled lists; a memory setting in a gitignored file that clones won't get.
 
@@ -56,10 +57,11 @@ Each check: what to look for, how it fails in practice, the usual fix. `scan.py`
 - **Leftover demo hooks** (hello-world drop-ins). Delete.
 - **Counts that lie.** A greeting that counts every file in the data dir as an item. *Fix:* count by a precise pattern (e.g. `[0-9]*.md` for `<id>.md` snapshots).
 
-## 7. Learning loop
+## 7. Feedback and correction
 
-- **Self-growth as a proposal loop.** A Stop hook exports each session to the data dir. On request, analysis turns repeated prompts into modes, repeated tool sequences into scripts, corrections into rules, and errors into checks. The user approves each one. Keep "rules get added only after one has been broken": it keeps the entry file from bloating with anticipated rules.
-- **Duplication.** A "Learning" section restating the analyze-the-log route. *Fix:* fold it into the route; plumbing the agent never acts on (which hook writes what) goes in a parenthesis or the README.
+- **Feedback has no consumer.** Route supported new facts and user corrections into the appropriate record. Preserve outcomes against the output that preceded them. If Agent Doctor will evaluate traces, document useful events, access, and retention. Agent Doctor identifies recurring inference or tool use that merits a design change. Agent Architect implements changes within the owner's authorized scope.
+- **Recovery cannot tell what succeeded.** Specify what remains valid after a partial failure, how to reconcile current state, and what makes a retry safe. For ambiguous factual corrections or irreversible actions, carry the evidence and decision back to the user.
+- **Success is subjective or underspecified.** Give each important output a few criteria with examples of strong and weak results. Add deterministic checks for mechanically testable requirements and a rubric for the judgement calls. Give Agent Doctor representative cases and the expected observations.
 
 ## 8. Wording
 

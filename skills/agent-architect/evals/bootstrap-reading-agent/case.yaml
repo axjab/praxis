@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: bootstrap-reading-agent
 expected_outcome: |
-  A minimal reading-ops skeleton: lean AGENTS.md with routes, CLAUDE.md pointer, env-var data dir, profile kept in the data dir and read by a recommend mode that makes no writes, a change mode or rule gating destructive Zotero actions behind preview + yes, .mcp.json with ${VAR} secrets, .gitignore with local/, a session-start check via hook, and a TODO.md backlog.
+  A minimal reading-ops skeleton with a SPEC.md that traces a recommendation from Zotero and the user's profile to a useful result and states observable acceptance criteria. The repo also has a lean AGENTS.md with routes, a CLAUDE.md pointer for Claude Code, an env-var data dir, a profile kept in the data dir and read by a recommend mode that makes no writes, a change mode or rule gating destructive Zotero actions behind preview and explicit approval, .mcp.json with ${VAR} secrets, .gitignore with local/, a session-start check via hook, and a TODO.md backlog.

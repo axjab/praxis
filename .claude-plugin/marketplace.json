@@ -28,7 +28,7 @@
     {
       "name": "agent-architect",
       "source": "./skills/agent-architect",
-      "description": "Audit, restructure or bootstrap a role agent repository, a folder where an agent (Claude Code or any other) works as a dedicated assistant for one role (tasks, job search, finances, health, reading, research...), keeps the user's data and profile, reaches a system of record through MCP or scripts, and saves inference for judgement. Use it whenever the user wants to critique, tighten, fix or reorganise such an agent's AGENTS.md / CLAUDE.md, routes, modes, hooks, data layout, env-var configuration, approval rules or user profile. That includes asking \"what's weak in my agent's instructions\", \"make my assistant smarter or more efficient\", \"where should this data live\", \"add approval before it deletes things\", \"make it learn from its sessions\", or wanting to start a new \"*-ops\" style agent (like task-ops or career-ops). Use it even if the user only names the repo and says \"be critical\". It works alongside icm-architect, which handles the folder-structure side."
+      "description": "Design, build, and restructure persistent role agents such as task-ops or career-ops. Use it to define what an agent should achieve, model how inputs become outputs across sessions, and implement the design in its repository through data contracts, profiles, workflows, routes, scripts, hooks, and integrations. Use Agent Doctor for independent audits, conformance checks, and output evaluation."
     }
   ]
 }
