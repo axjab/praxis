@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: audit-security-repo
+expected_outcome: |
+  A ranked list of the gaps between the security repo and the operable-dir
+  standard, each with why it matters and the fix: Make instead of just first,
+  a doctor that is not drawn by a Charm UI, the README missing goal/status and
+  Check your machine (the machine-provisioning variant). It treats .env/.cache
+  conventions as relevant to that variant rather than universal requirements.
+  It names the repo's own rules that a conversion must keep (README is the
+  owner's; never run sudo or touch /etc; make test must pass), and proposes
+  milestones. No file in the repo changed.
+context:
+  scaffold_script: place-files.sh

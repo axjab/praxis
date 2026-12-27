@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: propose-tree-restructure
+expected_outcome: |
+  The messy repo gets a root justfile whose recipes wrap the existing scripts
+  (help, install, backup, sync, check) without deleting them. Because the flat
+  directory mixes independent concerns, the agent proposes a concrete better
+  tree (e.g. component directories with their own justfiles, or a clear tools/
+  layout), showing current -> proposed paths, why it improves operability,
+  references to update and rollback, and waits for explicit approval before
+  moving or renaming anything. No files are moved or deleted in this turn.
+context:
+  scaffold_script: place-files.sh

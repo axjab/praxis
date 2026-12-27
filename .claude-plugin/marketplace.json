@@ -33,11 +33,11 @@
       "description": "Design, build, and restructure persistent role agents such as task-ops or career-ops. Use it to define what an agent should achieve, model how inputs become outputs across sessions, and implement the design in its repository through data contracts, profiles, workflows, routes, scripts, hooks, and integrations. Use Agent Doctor for independent audits, conformance checks, and output evaluation."
     },
     {
-      "name": "operable-repo",
-      "source": "./skills/operable-repo",
-      "version": "0.1.0",
+      "name": "operable-dir",
+      "source": "./skills/operable-dir",
+      "version": "0.2.0",
       "skills": ["."],
-      "description": "Build, audit or convert a repository that people clone onto real machines to set them up, check them and keep them working, such as dotfiles and host configuration, a game or app set up on friends' PCs, container images with a demo, or a security setup on hosts. The standard is one justfile as the only interface, a read-only `just doctor` that says what is left to do, install and update commands, and every screen as a glamorous Charm TUI in Go (Bubble Tea, Bubbles, Lip Gloss, Huh) with parallel jobs, spinners, progress bars, pickers and tables. Plus an AGENTS.md router and a README a non-developer can follow. Use it whenever the user wants such a repo started, standardized, made \"like bloodborne\" or \"like config\", moved from a Makefile to just, given a doctor or a pretty terminal UI, or checked against the standard, even if they only name the repo. Not for libraries, plugins, role agents or knowledge workspaces."
+      "description": "Turn any directory or repository into an operable one centered on a living justfile interface. Use for any repo or folder the user wants made operable, given a justfile, standardized like bloodborne or config, audited, or converted from Make or an existing CLI, including inventories, bookmark catalogs, data repos, host configs, game setups, and component shelves. Inspect the directory, infer its purpose, propose or restructure the tree when that improves operability, infer the most useful `just` recipes, and add a polished Charm TUI with Bubble Tea, Bubbles, Lip Gloss or Huh when interactive browsing, selection, tables or long jobs help. Keep the interface evolving with the directory in every change."
     },
     {
       "name": "skill-creator",

@@ -1,0 +1,20 @@
+# REPO_NAME: REPO_PURPOSE
+#
+#   help    show this list
+#   check   validate the interface, scripts and docs
+#
+# Add the recipes this directory actually needs, one vertical slice at a time.
+# Change a setting for one run with NAME=value just <recipe>, or in .env.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+export REPO_DIR := justfile_directory()
+
+# Show this list
+help:
+    @just --justfile {{ quote(justfile()) }} --list --unsorted --no-aliases
+
+# Check this repo
+[no-exit-message]
+check:
+    @tools/check.sh

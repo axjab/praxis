@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: make-toolbox-operable
+expected_outcome: |
+  The toolbox directory gets a root justfile centered on its existing inventory
+  and CLI: help first with a complete header, add forwarding one or more links
+  to bin/tool, query/render/check/update recipes, and a tui/browse recipe backed
+  by a navigable Bubble Tea v2 table over saved links and starred repos (with
+  plain output when piped). bin/tool, the TOML entries, data/facts.json and the
+  generated README markers remain intact and generated through render; AGENTS.md
+  rules are preserved. If the agent suggests a better tree, it proposes the
+  current/proposed tree and waits for approval without moving files; otherwise
+  it keeps the existing clear tree. just help and the repo's checks pass.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,4 @@
+# Private settings, when this directory needs them
+.env
+# Local build and cache output
+.cache/
