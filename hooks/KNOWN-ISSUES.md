@@ -36,10 +36,16 @@ Drop-ins for an event run one after another and share a timeout: Claude Code's h
 
 Fix: set a generous `timeout` per event in `hooks.json` and document that it is shared, or limit each drop-in's run time.
 
-### 9. OpenCode startup messages are only in the server log
+### 9. OpenCode shows hook messages only through the agent or Herdr
 
-The OpenCode adapter logs `systemMessage`, including the parent workspace hint. Surface these in the client when there is a suitable notification API.
+OpenCode V2 plugins can't add display-only text to the chat or publish the TUI's `tui.toast.show` event. The adapter therefore asks the agent to relay `systemMessage` from `SessionStart` and `UserPromptSubmit` in its reply: the model may rephrase or drop it, and it costs context. Warnings, and messages from other events, reach the screen only through Herdr notifications; outside Herdr they go to plugin console output, which did not appear in `opencode.log` when tested (OpenCode 2.5.1). Show them directly when OpenCode offers a display-only message or toast API to plugins.
 
 ### 10. OpenCode has no shared transcript path
 
 OpenCode session IDs work with the OpenCode API, but there is no Claude transcript file for them. Add a client-aware export to any hook that needs session history.
+
+### 11. Codex skips `Notification` and has events the bundle doesn't register (`hooks.json`)
+
+Codex loads `hooks/hooks.json` through its Claude plugin compatibility (checked with Codex 0.177.4). It drops the `Notification` entry without a warning, so `Notification` drop-ins never run in Codex. Codex also has `Interrupt`, `PreModelRequest` and `PostModelRequest`, which Claude Code doesn't have. Registering them in the shared file could break loading in Claude Code.
+
+Fix: if a project needs those events, give Codex its own hooks file through `extensions.com.openai.hooks` in a root `plugin.json`, which replaces discovery of `hooks/hooks.json` for Codex only.

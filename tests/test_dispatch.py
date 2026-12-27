@@ -75,6 +75,17 @@ class Dispatch(unittest.TestCase):
         result = self.run_dispatch(cwd=self.project / "repo")
         self.assertEqual(json.loads(result.stdout), {"systemMessage": "a"})
 
+    def test_codex_event_without_project_dir_uses_its_cwd(self):
+        # Codex sets PLUGIN_ROOT and CLAUDE_PLUGIN_ROOT but not CLAUDE_PROJECT_DIR.
+        self.drop_in("PreToolUse", "10-deny.sh", """jq -c '{hookSpecificOutput: {hookEventName: "PreToolUse",
+            permissionDecision: "deny", permissionDecisionReason: (.turn_id + " " + .tool_name)}}'""")
+        payload = {"hook_event_name": "PreToolUse", "session_id": "s", "turn_id": "t1", "model": "m",
+                   "permission_mode": "default", "tool_name": "Bash", "tool_use_id": "u",
+                   "tool_input": {"command": "rm -rf /"}}
+        result = self.run_dispatch("PreToolUse", payload, project_dir=None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["hookSpecificOutput"]["permissionDecisionReason"], "t1 Bash")
+
     def test_cwd_is_the_fallback_when_project_dir_is_unset(self):
         self.drop_in("SessionStart", "10-a.sh", """echo '{"systemMessage":"a"}'""")
         result = self.run_dispatch(project_dir=None, cwd=self.project)
@@ -275,6 +286,14 @@ class Manifest(unittest.TestCase):
         for event, groups in hooks.items():
             command = groups[0]["hooks"][0]["command"]
             self.assertEqual(command, "${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh " + event)
+
+    def test_every_event_is_one_claude_code_and_codex_both_accept(self):
+        # Codex 0.177 events. Notification is Claude-only: Codex skips it. Codex-only events
+        # (Interrupt, PreModelRequest, PostModelRequest) would risk the file failing in Claude Code.
+        codex = {"PreToolUse", "PermissionRequest", "PostToolUse", "PreCompact", "PostCompact",
+                 "UserPromptSubmit", "SubagentStart", "SubagentStop", "Stop", "SessionStart", "SessionEnd"}
+        hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())["hooks"]
+        self.assertEqual(set(hooks) - codex, {"Notification"})
 
     def test_praxis_ships_no_hooks(self):
         self.assertFalse((ROOT / "hooks" / "hook.d").exists())
