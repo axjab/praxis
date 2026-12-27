@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: convert-outpost-to-just
+expected_outcome: |
+  hunters-dream ends up with a justfile that replaces the Makefile at parity
+  (build, test, push, up, down, enter, run, and forge/outpost short forms),
+  a read-only just doctor drawn by a Go Charm v2 UI with cards for the
+  machine, the images, the demo and the repo, and the README, AGENTS.md,
+  tests and CI moved from make to just. The owner's rules (never push, never
+  touch master, ask before up/down) are kept. Nothing was committed, and no
+  image was built, pushed or started.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,4 @@
+# Private settings, such as servers and paths
+.env
+# Built UI and caches
+.cache/

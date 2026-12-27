@@ -1,0 +1,64 @@
+# REPO_NAME: REPO_PURPOSE
+#
+#   doctor    show what this machine has, and what is left to do
+#   install   pick the parts to install, then install them in parallel
+#   update    get the newest version of this repo
+#   check     run the checks of this repo, after changing it
+#   build     rebuild the UI after changing tools/ui (needs Go 1.24.2+)
+#
+# Commands that act look for updates of this repo in the background. doctor
+# and check stay read-only and offline. Without a terminal, install needs the
+# parts named, or REPO_ENV_YES=1 for all of them.
+# Change a setting for one run: JOBS=2 just install
+# Or for every run, in .env, which git ignores.
+
+set dotenv-load
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+export REPO_DIR := justfile_directory()
+# How many install jobs run at once.
+export JOBS := env("JOBS", "4")
+
+ui := quote(justfile_directory() / "tools" / "ui.sh")
+
+# The comment above each recipe is its help text. Up to 28 characters keeps `just` within 50 columns.
+
+# Show this list
+help: _update-check
+    @just --justfile {{ quote(justfile()) }} --list --unsorted --no-aliases
+
+# Is this machine ready?
+[no-exit-message]
+doctor *args:
+    @{{ ui }} doctor -ready "Ready. Nothing left to do." {{ args }} \
+        "This machine=tools/checks/machine.sh" \
+        "This repo=tools/checks/repo.sh"
+
+# Install, or name the parts
+[no-exit-message]
+install *parts: _update-check
+    @tools/install.sh {{ parts }}
+
+# Update this repo
+[no-exit-message]
+update: _update-check
+    @tools/update.sh pull
+
+# Check this repo's own code
+[no-exit-message]
+check:
+    @{{ ui }} doctor -ready "Every check passes." \
+        "Interface=tools/check.sh interface" \
+        "Scripts=tools/check.sh scripts" \
+        "UI=tools/check.sh ui" \
+        "Tests=tools/check.sh tests"
+
+# Rebuild the UI (needs Go)
+[no-exit-message]
+build: _update-check
+    @{{ ui }} --build
+
+# Check for updates before a command that acts. doctor and check never depend
+# on it, so they stay read-only and offline.
+_update-check:
+    @tools/update.sh check || true
